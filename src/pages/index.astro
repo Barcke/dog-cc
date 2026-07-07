@@ -27,6 +27,7 @@ const signalJson = JSON.stringify(signalDefinitions);
     <title>dog-cc - 你是 Claude 中国用户吗?</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" as="image" href="/assets/good-citizen-card.webp" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -94,8 +95,8 @@ const signalJson = JSON.stringify(signalDefinitions);
 
           <div class="mascot" id="mascot">
             <div class="scan-beam"></div>
-            <img class="result-art art-good" src="/assets/good-citizen-card.png" alt="良民证结果图" />
-            <img class="result-art art-suspicious" src="/assets/trump-suspicious.png" alt="可疑状态的特朗普卡通人物" />
+            <img class="result-art art-good" src="/assets/good-citizen-card.webp" width="1000" height="850" decoding="async" alt="良民证结果图" />
+            <img class="result-art art-suspicious" src="/assets/trump-suspicious.webp" width="900" height="900" decoding="async" alt="可疑状态的特朗普卡通人物" />
             <div class="status-chip" id="statusChip">待盖章</div>
           </div>
         </div>

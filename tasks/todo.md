@@ -16,7 +16,7 @@
 - [x] 实现 `/api/check` curl/JSON 服务端估算
 - [x] 实现结果分享与保存图片
 - [x] 完成本地构建与 API 验证
-- [ ] 完成浏览器截图验证
+- [x] 完成浏览器首屏截图验证
 - [x] 接入“可疑”与“良民证”结果素材
 - [x] 切换整体视觉为天蓝色主题
 - [x] 处理可疑图白底融入页面背景
@@ -37,6 +37,10 @@
 - [x] 增加 `/zh/` 中文入口兼容重定向
 - [x] 补充线上部署说明
 - [x] 记录本轮用户反馈 lessons
+- [x] 压缩首屏图片并切换页面引用到 WebP
+- [x] 增加独立部署检查清单
+- [x] 验证 GitHub 外链可访问
+- [ ] 完成 `dogcc.crystallinepetal.cn` 线上 DNS/Vercel 绑定验证
 
 ## Review
 
@@ -102,23 +106,33 @@
 - 项目要求 Node `>=22.12.0`, 本地验证使用 Node v22.22.2。
 - `/zh` 与 `/zh/` 已配置重定向到首页, 避免中文入口 404。
 - README 已补充 Vercel 构建、Node 版本、域名和 API 上线烟测说明。
+- 首屏实际引用图已切换为 WebP: `public/assets/good-citizen-card.webp` 与 `public/assets/trump-suspicious.webp`。
+- PNG 素材仍保留, 但已降尺寸减少仓库体积。
+- 新增 `docs/deploy-checklist.md`, 明确 Vercel、DNS 与上线 smoke 命令。
+- GitHub 仓库网页 `https://github.com/Barcke/dog-cc` 已返回 HTTP 200。
+- `dogcc.crystallinepetal.cn` 当前直连 DNS 未解析, 代理链路 TLS 握手失败; 需要完成 DNS/Vercel 域名绑定后再验收线上页面。
 
 ### 对照参考站仍可后续增强
 
 - 尚未实现英文页面 / 语言切换。
 - 微信二维码仍是占位, 等实际二维码图片后替换。
+- 线上域名 DNS/Vercel 绑定仍需在外部控制台完成。
 - 本地 `astro dev` 不运行根目录 Vercel Function, API 真实联调用 Vercel 部署环境或 `vercel dev` 更合适。
 - 页面内置原创 SVG 狗狗品牌头像。
 - 首页包含检测器、九项信号、检测原理、curl 示例、隐私说明、复制/分享/保存图片入口。
 
 ### 验证结果
 
-- 在 `/private/tmp/dog-cc-build2` 运行 `ASTRO_TELEMETRY_DISABLED=1 npm run check`：0 errors、0 warnings、0 hints。
-- 在 `/private/tmp/dog-cc-build2` 运行 `ASTRO_TELEMETRY_DISABLED=1 npm run build`：构建成功，输出 static。
-- 在 `/private/tmp/dog-cc-build2` 运行 `./node_modules/.bin/tsc --noEmit`：通过。
-- 临时编译 API 后用 Node 调用 handler：模拟 `CN + Asia/Shanghai + zh-CN + HuaweiBrowser/MicroMessenger` 返回高风险 97/100。
+- 在 `/private/tmp/dog-cc-build3` 运行 `ASTRO_TELEMETRY_DISABLED=1 npm run check`：0 errors、0 warnings、0 hints。
+- 在 `/private/tmp/dog-cc-build3` 运行 `ASTRO_TELEMETRY_DISABLED=1 npm run build`：构建成功，输出 static, 生成 `/` 和 `/zh/`。
+- 在 `/private/tmp/dog-cc-build3` 运行 `./node_modules/.bin/tsc --noEmit`：通过。
+- 临时编译 API 后用 Node 调用 handler：模拟 `CN + Asia/Shanghai + zh-CN + HuaweiBrowser/MicroMessenger` 返回 HTTP 200、高风险 97/100。
+- `curl --noproxy '*' -I https://github.com/Barcke/dog-cc`：HTTP 200。
+- `curl --noproxy '*' -I https://dogcc.crystallinepetal.cn/`：DNS 未解析。
+- Headless Chromium 打开 `http://127.0.0.1:4321/` 生成首屏截图 `/private/tmp/dog-cc-home.png`：页面渲染正常, 天蓝主题、logo、良民证区域无明显破版。
+- 生产预览中 `/assets/good-citizen-card.webp` 与 `/assets/trump-suspicious.webp` 均返回 HTTP 200, Content-Type 为 `image/webp`。
 - 启动本地服务后请求 `/`、`/assets/trump-scan.png`、`/assets/trump-sleep.png`：均返回 200。
-- Playwright 截图验证两次超时，尚未取得截图证据。
+- Playwright 交互点击验证在当前 REPL/沙箱中超时, 未取得自动点击截图；交互逻辑已通过源码检查、构建和 API handler 验证。
 
 ### 环境说明
 

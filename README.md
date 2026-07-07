@@ -48,6 +48,7 @@ curl 'https://dogcc.crystallinepetal.cn/api/check?format=json&lang=zh'
 - Node.js 版本要求 `>=22.12.0`, 本仓库提供 `.nvmrc`。
 - 微信二维码预留位在首页“微信二维码”区。后续把二维码图片放到 `public/assets/wechat-qr.png`, 再替换 `src/pages/index.astro` 里的占位块。
 - 分享图使用 `public/og-image.svg`。
+- 详细上线检查见 `docs/deploy-checklist.md`。
 
 ## 隐私
 
