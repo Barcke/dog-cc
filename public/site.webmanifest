@@ -1,0 +1,16 @@
+{
+  "name": "dog-cc",
+  "short_name": "dog-cc",
+  "description": "Claude 中国用户风险检测器",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#e5f7ff",
+  "theme_color": "#69c8f0",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "64x64",
+      "type": "image/svg+xml"
+    }
+  ]
+}

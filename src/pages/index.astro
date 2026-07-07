@@ -1,0 +1,454 @@
+---
+import { signalDefinitions } from "../lib/signals";
+import "../styles/global.css";
+
+const siteUrl = "https://dogcc.crystallinepetal.cn";
+const githubUrl = "https://github.com/Barcke/dog-cc";
+const signalJson = JSON.stringify(signalDefinitions);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="dog-cc 是一个 Claude 中国用户风险检测器, 通过系统时区、语言、字体、浏览器、设备等本地指纹估算风险。"
+    />
+    <link rel="canonical" href={siteUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="dog-cc - 你是 Claude 中国用户吗?" />
+    <meta property="og:description" content="读取系统时区、浏览器语言、中文字体、国产浏览器、设备品牌等九项本地指纹, 估算 Claude 中国用户风险。" />
+    <meta property="og:url" content={siteUrl} />
+    <meta property="og:image" content={`${siteUrl}/og-image.svg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#69c8f0" />
+    <title>dog-cc - 你是 Claude 中国用户吗?</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="dog-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" role="img">
+            <rect x="4" y="4" width="56" height="56" rx="12" fill="#69c8f0" stroke="#0b3451" stroke-width="4" />
+            <path d="M18 29 14 16l12 6a20 20 0 0 1 12 0l12-6-4 13c3 3 5 7 5 12 0 11-8 17-19 17S13 52 13 41c0-5 2-9 5-12Z" fill="#ffd166" stroke="#0b3451" stroke-width="3" stroke-linejoin="round" />
+            <path d="M24 37h16" stroke="#0b3451" stroke-width="3" stroke-linecap="round" />
+            <path d="M28 34h8l-4 4-4-4Z" fill="#0b3451" />
+            <path d="M21 30h9M34 30h9" stroke="#0b3451" stroke-width="5" stroke-linecap="round" />
+            <path d="M22 30h7M35 30h7" stroke="#f5fcff" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="47" cy="47" r="10" fill="#f5fcff" stroke="#0b3451" stroke-width="3" />
+            <path d="m42 47 4 4 7-8" fill="none" stroke="#159bd3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span>
+          <strong>dog-cc</strong>
+          <small>Claude China Check</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="#principle">检测原理</a>
+        <a href="#curl">curl</a>
+        <a href="#links">外链</a>
+        <a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">dog-cc risk lab</p>
+          <h1>你是 Claude 中国用户吗?</h1>
+          <p class="lead">
+            本工具读取系统时区、浏览器语言、中文字体、国产浏览器、设备品牌、Intl locale、UTC+8 偏移与 emoji 风格,
+            估算你的 Claude Code 环境是否像中国用户。
+          </p>
+          <div class="actions">
+            <button class="primary" id="startButton" type="button">
+              <span class="button-dot"></span>
+              开始检测
+            </button>
+            <button class="ghost" id="shareButton" type="button">分享结果</button>
+            <button class="ghost" id="saveButton" type="button">保存图片</button>
+          </div>
+        </div>
+
+        <div class="detector" id="detector">
+          <div class="score-dial" aria-live="polite">
+            <svg viewBox="0 0 160 160" class="dial-svg" aria-hidden="true">
+              <circle cx="80" cy="80" r="68" class="dial-track"></circle>
+              <circle cx="80" cy="80" r="68" class="dial-progress" id="dialProgress"></circle>
+            </svg>
+            <div class="score-text">
+              <strong id="scoreValue">--</strong>
+              <span>/100</span>
+            </div>
+          </div>
+          <div class="verdict">
+            <p id="verdictText">等待检测</p>
+            <span id="messageText">良民证还没盖章, dog-cc 正在等你按下检测。</span>
+          </div>
+
+          <div class="mascot" id="mascot">
+            <div class="scan-beam"></div>
+            <img class="result-art art-good" src="/assets/good-citizen-card.png" alt="良民证结果图" />
+            <img class="result-art art-suspicious" src="/assets/trump-suspicious.png" alt="可疑状态的特朗普卡通人物" />
+            <div class="status-chip" id="statusChip">待盖章</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="signal-panel" aria-labelledby="signals-title">
+        <div class="section-heading">
+          <p class="eyebrow">nine signals</p>
+          <h2 id="signals-title">九项本地指纹</h2>
+        </div>
+        <div class="signal-grid" id="signalGrid"></div>
+      </section>
+
+      <section class="explain-grid">
+        <article class="explain-block" id="principle">
+          <p class="eyebrow">principle</p>
+          <h2>检测原理</h2>
+          <p>
+            当 Claude Code 通过 <code>ANTHROPIC_BASE_URL</code> 指向中转端点时, 据公开逆向分析,
+            它会读取操作系统时区与中转 hostname, 再把结果用 Unicode 隐写术藏进 system prompt:
+            <code>Today&apos;s date</code> 那一行的日期分隔符和 4 种几乎一样的撇号变体, 编码你是否像中国用户。
+          </p>
+          <p>
+            网页读不到 Claude Code 能读的全部信息, 但关键信号完全一致: dog-cc 读取同一个系统时区,
+            再叠加浏览器语言、中文字体、国产厂商字体、国产浏览器、设备品牌、Intl locale、UTC+8 偏移与 emoji 风格八项指纹,
+            加权得分。得分大于等于 0.25 的单项计为命中; 总分分档为低 0-30、中 31-60、高 61-100。
+          </p>
+        </article>
+
+        <article class="explain-block" id="curl">
+          <p class="eyebrow">terminal</p>
+          <h2>也支持 curl 命令行</h2>
+          <p>
+            喜欢终端? 请求下面的接口。它会根据你的 IP 归属地和请求头估算风险, 并按
+            <code>Accept-Language</code> 请求头返回对应语言。
+          </p>
+          <div class="command-stack">
+            <div class="command-item">
+              <div>
+                <strong>文本结果</strong>
+                <span>适合直接在终端里看分数、分档和覆盖权重。</span>
+              </div>
+              <pre><code>{`curl -H 'Accept-Language: zh-CN' ${siteUrl}/api/check`}</code></pre>
+            </div>
+            <div class="command-item">
+              <div>
+                <strong>JSON 结果</strong>
+                <span>适合接入脚本、监控或自己的自动化检测流程。</span>
+              </div>
+              <pre><code>{`curl '${siteUrl}/api/check?format=json&lang=zh'`}</code></pre>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="link-panel" id="links" aria-labelledby="links-title">
+        <article class="link-card">
+          <p class="eyebrow">links</p>
+          <h2 id="links-title">项目外链</h2>
+          <div class="link-list">
+            <a href={siteUrl} target="_blank" rel="noreferrer">
+              <span>线上地址</span>
+              <strong>{siteUrl}</strong>
+            </a>
+            <a href={githubUrl} target="_blank" rel="noreferrer">
+              <span>GitHub 仓库</span>
+              <strong>github.com/Barcke/dog-cc</strong>
+            </a>
+          </div>
+        </article>
+
+        <article class="wechat-card">
+          <p class="eyebrow">wechat</p>
+          <h2>微信二维码</h2>
+          <div class="qr-placeholder" aria-label="微信二维码预留位">
+            <span></span>
+            <b>QR</b>
+          </div>
+          <p>这里预留微信二维码位置。后续把二维码图片放到 <code>public/assets/wechat-qr.png</code>, 再替换这个占位块即可。</p>
+        </article>
+      </section>
+
+      <section class="privacy">
+        <p>
+          隐私说明: 浏览器检测在本地运行, 不上传字体、设备或结果。API 模式是服务端估算,
+          覆盖不到字体与 Intl 等浏览器私有信号。
+        </p>
+      </section>
+    </main>
+
+    <script is:inline type="application/json" id="signalDefinitions" set:html={signalJson}></script>
+    <script is:inline>
+      const signalDefinitions = JSON.parse(document.getElementById("signalDefinitions").textContent);
+      const siteUrl = "https://dogcc.crystallinepetal.cn";
+      const totalWeight = signalDefinitions.reduce((sum, item) => sum + item.weight, 0);
+      const grid = document.getElementById("signalGrid");
+      const startButton = document.getElementById("startButton");
+      const shareButton = document.getElementById("shareButton");
+      const saveButton = document.getElementById("saveButton");
+      const detector = document.getElementById("detector");
+      const mascot = document.getElementById("mascot");
+      const scoreValue = document.getElementById("scoreValue");
+      const verdictText = document.getElementById("verdictText");
+      const messageText = document.getElementById("messageText");
+      const statusChip = document.getElementById("statusChip");
+      const dialProgress = document.getElementById("dialProgress");
+
+      const cnFonts = ["SimSun", "SimHei", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "FangSong", "KaiTi"];
+      const vendorFonts = ["HarmonyOS Sans", "MiSans", "OPPO Sans", "Vivo Sans", "HONOR Sans", "Alibaba PuHuiTi", "DingTalk JinBuTi", "Source Han Sans CN"];
+      const browserTokens = ["MicroMessenger", "QQBrowser", "MQQBrowser", "UCBrowser", "Quark", "HeyTapBrowser", "HuaweiBrowser", "MiuiBrowser", "VivoBrowser", "SogouMobileBrowser", "360SE", "2345Explorer"];
+      const deviceTokens = ["Huawei", "HONOR", "Xiaomi", "Redmi", "OPPO", "Vivo", "Realme", "OnePlus", "Meizu"];
+
+      let latestResult = null;
+
+      function templateSignals() {
+        grid.innerHTML = signalDefinitions
+          .map((signal) => `
+            <article class="signal-card" data-id="${signal.id}">
+              <div>
+                <span class="signal-name">${signal.name}</span>
+                <p>${signal.description}</p>
+              </div>
+              <div class="signal-meta">
+                <b>${signal.weight}</b>
+                <span>weight</span>
+              </div>
+              <output>未检测</output>
+            </article>
+          `)
+          .join("");
+      }
+
+      function fontExists(font) {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return false;
+        const sample = "mmmmmmmmmm汉字測試";
+        const size = "72px";
+        const baselines = ["monospace", "serif", "sans-serif"].map((family) => {
+          ctx.font = `${size} ${family}`;
+          return ctx.measureText(sample).width;
+        });
+        return ["monospace", "serif", "sans-serif"].some((family, index) => {
+          ctx.font = `${size} "${font}", ${family}`;
+          return Math.abs(ctx.measureText(sample).width - baselines[index]) > 2;
+        });
+      }
+
+      function timezoneScore(tz) {
+        if (["Asia/Shanghai", "Asia/Chongqing", "Asia/Harbin", "Asia/Urumqi"].includes(tz)) return 1;
+        if (["Asia/Hong_Kong", "Asia/Macau"].includes(tz)) return 0.6;
+        if (tz === "Asia/Taipei") return 0.5;
+        return 0;
+      }
+
+      function languageScore(languages) {
+        const value = languages.join(",").toLowerCase();
+        if (value.includes("zh-cn") || value.includes("zh-hans")) return 1;
+        if (value.includes("zh")) return 0.75;
+        return 0;
+      }
+
+      function tokenScore(source, tokens) {
+        const lower = source.toLowerCase();
+        return tokens.some((token) => lower.includes(token.toLowerCase())) ? 1 : 0;
+      }
+
+      function emojiScore() {
+        const ua = navigator.userAgent || "";
+        if (/android/i.test(ua)) return { score: 0.45, value: "Android style" };
+        if (/iphone|ipad|mac/i.test(ua)) return { score: 0.15, value: "Apple style" };
+        if (/windows/i.test(ua)) return { score: 0.25, value: "Windows style" };
+        return { score: 0.35, value: "Unknown style" };
+      }
+
+      function bandFromScore(score) {
+        if (score >= 61) return "high";
+        if (score >= 31) return "medium";
+        return "low";
+      }
+
+      function verdictForBand(band) {
+        const table = {
+          low: ["良民证", "狗狗暂时没闻到明显中国环境味道, 这张证先给你盖上。"],
+          medium: ["可疑", "有几项线索很像 Claude 中国用户, 建议继续观察。"],
+          high: ["重点可疑", "你看起来非常像 Claude 中国用户, dog-cc 已经眯起眼睛。"],
+        };
+        return table[band];
+      }
+
+      async function collectSignals() {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "unknown";
+        const languages = navigator.languages?.length ? navigator.languages : [navigator.language || "unknown"];
+        const matchedCnFonts = cnFonts.filter(fontExists);
+        const matchedVendorFonts = vendorFonts.filter(fontExists);
+        const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale || "unknown";
+        const offsetMinutes = new Date().getTimezoneOffset();
+        const offsetHours = -offsetMinutes / 60;
+        const ua = navigator.userAgent || "";
+        const brands = navigator.userAgentData?.brands?.map((brand) => brand.brand).join(", ") || "";
+        const platform = navigator.userAgentData?.platform || "";
+        const emoji = emojiScore();
+
+        return [
+          { id: "timezone", measured: true, value: tz, score: timezoneScore(tz) },
+          { id: "language", measured: true, value: languages.join(", "), score: languageScore(languages) },
+          { id: "fonts", measured: true, value: matchedCnFonts.length ? matchedCnFonts.join(", ") : "none detected", score: Math.min(1, matchedCnFonts.length / 3) },
+          { id: "vendorFonts", measured: true, value: matchedVendorFonts.length ? matchedVendorFonts.join(", ") : "none detected", score: Math.min(1, matchedVendorFonts.length / 2) },
+          { id: "cnBrowser", measured: true, value: ua, score: Math.max(tokenScore(ua, browserTokens), tokenScore(brands, browserTokens)) },
+          { id: "deviceVendor", measured: true, value: `${platform} ${brands}`.trim() || ua, score: Math.max(tokenScore(`${platform} ${brands}`, deviceTokens), tokenScore(ua, deviceTokens)) },
+          { id: "intlLocale", measured: true, value: intlLocale, score: languageScore([intlLocale]) },
+          { id: "timezoneOffset", measured: true, value: `UTC${offsetHours >= 0 ? "+" : ""}${offsetHours}`, score: offsetHours === 8 ? 1 : 0 },
+          { id: "emoji", measured: true, value: emoji.value, score: emoji.score },
+        ];
+      }
+
+      function scoreSignals(inputs) {
+        const inputMap = new Map(inputs.map((item) => [item.id, item]));
+        const signals = signalDefinitions.map((definition) => {
+          const input = inputMap.get(definition.id);
+          const measured = Boolean(input?.measured);
+          const score = measured ? Math.max(0, Math.min(1, input?.score ?? 0)) : 0;
+          return {
+            ...definition,
+            measured,
+            value: measured ? input?.value : "未检测",
+            score,
+            contribution: measured ? Math.round(definition.weight * score) : 0,
+            hit: measured && score >= 0.25,
+          };
+        });
+        const rawContribution = signals.reduce((sum, item) => sum + item.contribution, 0);
+        const measuredWeight = signals.reduce((sum, item) => item.measured ? sum + item.weight : sum, 0);
+        const score = measuredWeight ? Math.round((rawContribution / measuredWeight) * totalWeight) : 0;
+        const band = bandFromScore(score);
+        const [verdict, message] = verdictForBand(band);
+        return { score, rawContribution, measuredWeight, band, verdict, message, signals };
+      }
+
+      function paintResult(result) {
+        latestResult = result;
+        const circumference = 2 * Math.PI * 68;
+        dialProgress.style.strokeDasharray = `${circumference}`;
+        dialProgress.style.strokeDashoffset = `${circumference - (circumference * result.score) / 100}`;
+        detector.dataset.band = result.band;
+        mascot.dataset.state = result.band === "low" ? "good" : "suspicious";
+        statusChip.textContent = result.band === "low" ? "良民证" : "可疑";
+        scoreValue.textContent = String(result.score);
+        verdictText.textContent = result.verdict;
+        messageText.textContent = result.message;
+
+        result.signals.forEach((signal) => {
+          const card = grid.querySelector(`[data-id="${signal.id}"]`);
+          if (!card) return;
+          card.dataset.hit = signal.measured ? String(signal.hit) : "pending";
+          const output = card.querySelector("output");
+          if (output) output.textContent = signal.measured ? `${signal.contribution} 分 · ${signal.value}` : "未检测";
+        });
+      }
+
+      async function runDetection() {
+        startButton.disabled = true;
+        startButton.textContent = "检测中...";
+        mascot.dataset.state = "suspicious";
+        detector.dataset.band = "scanning";
+        statusChip.textContent = "审查中";
+        try {
+          const inputs = await collectSignals();
+          const staged = [];
+
+          for (const input of inputs) {
+            staged.push(input);
+            paintResult(scoreSignals(staged));
+            await new Promise((resolve) => setTimeout(resolve, 190));
+          }
+
+          const result = scoreSignals(inputs);
+          paintResult(result);
+          startButton.innerHTML = '<span class="button-dot"></span>重新检测';
+        } catch (error) {
+          console.error(error);
+          detector.dataset.band = "high";
+          mascot.dataset.state = "suspicious";
+          statusChip.textContent = "异常";
+          verdictText.textContent = "检测失败";
+          messageText.textContent = "浏览器阻止了部分本地指纹读取, 请刷新后再试。";
+        } finally {
+          startButton.disabled = false;
+        }
+      }
+
+      async function shareResult() {
+        try {
+          const result = latestResult || scoreSignals(await collectSignals());
+          const text = `dog-cc 检测结果: ${result.score}/100, ${result.verdict}`;
+          if (navigator.share) {
+            await navigator.share({ title: "dog-cc", text, url: siteUrl });
+            return;
+          }
+          const shareText = `${text}\n${siteUrl}`;
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(shareText);
+          } else {
+            window.prompt("复制 dog-cc 检测结果", shareText);
+          }
+          shareButton.textContent = "已复制";
+        } catch (error) {
+          console.error(error);
+          shareButton.textContent = "分享失败";
+        } finally {
+          setTimeout(() => (shareButton.textContent = "分享结果"), 1400);
+        }
+      }
+
+      async function saveImage() {
+        try {
+          const result = latestResult || scoreSignals(await collectSignals());
+          const canvas = document.createElement("canvas");
+          canvas.width = 1200;
+          canvas.height = 630;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Canvas is unavailable");
+          ctx.fillStyle = "#e5f7ff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0b3451";
+          ctx.font = "700 72px Georgia, serif";
+          ctx.fillText("dog-cc", 72, 110);
+          ctx.font = "700 54px Georgia, serif";
+          ctx.fillText("你是 Claude 中国用户吗?", 72, 190);
+          ctx.font = "700 150px Georgia, serif";
+          ctx.fillText(`${result.score}/100`, 72, 360);
+          ctx.font = "600 42px sans-serif";
+          ctx.fillText(result.verdict, 78, 430);
+          ctx.font = "28px sans-serif";
+          ctx.fillText(result.message, 78, 485);
+          ctx.fillText(siteUrl, 78, 560);
+          const link = document.createElement("a");
+          link.download = `dog-cc-${result.score}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+          saveButton.textContent = "已保存";
+        } catch (error) {
+          console.error(error);
+          saveButton.textContent = "保存失败";
+        } finally {
+          setTimeout(() => (saveButton.textContent = "保存图片"), 1400);
+        }
+      }
+
+      templateSignals();
+      startButton.addEventListener("click", runDetection);
+      shareButton.addEventListener("click", shareResult);
+      saveButton.addEventListener("click", saveImage);
+    </script>
+  </body>
+</html>

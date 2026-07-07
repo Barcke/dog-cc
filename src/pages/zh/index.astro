@@ -1,0 +1,20 @@
+---
+const siteUrl = "https://dogcc.crystallinepetal.cn/";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content={`0; url=${siteUrl}`} />
+    <link rel="canonical" href={siteUrl} />
+    <title>dog-cc - 跳转中</title>
+  </head>
+  <body>
+    <script is:inline>
+      window.location.replace("/");
+    </script>
+    <p>正在跳转到 <a href="/">dog-cc 中文检测页</a>。</p>
+  </body>
+</html>
