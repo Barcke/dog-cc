@@ -8,6 +8,14 @@
 - Node.js: 22.x
 - GitHub Repository: `Barcke/dog-cc`
 
+## 发布前验证
+
+```bash
+nvm use
+npm ci
+ASTRO_TELEMETRY_DISABLED=1 npm run verify
+```
+
 ## 自定义域名
 
 - Domain: `dogcc.crystallinepetal.cn`

@@ -40,6 +40,8 @@
 - [x] 压缩首屏图片并切换页面引用到 WebP
 - [x] 增加独立部署检查清单
 - [x] 验证 GitHub 外链可访问
+- [x] 增加 API smoke 验证脚本
+- [x] 增加 GitHub Actions CI
 - [ ] 完成 `dogcc.crystallinepetal.cn` 线上 DNS/Vercel 绑定验证
 
 ## Review
@@ -111,6 +113,9 @@
 - 新增 `docs/deploy-checklist.md`, 明确 Vercel、DNS 与上线 smoke 命令。
 - GitHub 仓库网页 `https://github.com/Barcke/dog-cc` 已返回 HTTP 200。
 - `dogcc.crystallinepetal.cn` 当前直连 DNS 未解析, 代理链路 TLS 握手失败; 需要完成 DNS/Vercel 域名绑定后再验收线上页面。
+- 新增 `scripts/smoke-api.mjs`, 覆盖 JSON、文本和 OPTIONS 三种 API 响应。
+- 新增 `.github/workflows/ci.yml`, 在 main push 与 PR 上运行 `npm run verify`。
+- 当前 `Documents` 工作区运行 Astro 命令会误报 Node v22.22.2 不支持, 干净临时目录验证正常; 推测仍是本目录文件提供器/运行器环境问题。
 
 ### 对照参考站仍可后续增强
 
@@ -127,6 +132,7 @@
 - 在 `/private/tmp/dog-cc-build3` 运行 `ASTRO_TELEMETRY_DISABLED=1 npm run build`：构建成功，输出 static, 生成 `/` 和 `/zh/`。
 - 在 `/private/tmp/dog-cc-build3` 运行 `./node_modules/.bin/tsc --noEmit`：通过。
 - 临时编译 API 后用 Node 调用 handler：模拟 `CN + Asia/Shanghai + zh-CN + HuaweiBrowser/MicroMessenger` 返回 HTTP 200、高风险 97/100。
+- 在 `/private/tmp/dog-cc-build3` 运行 `ASTRO_TELEMETRY_DISABLED=1 npm run verify`：覆盖 Astro check、TypeScript noEmit、API smoke、生产 build, 通过。
 - `curl --noproxy '*' -I https://github.com/Barcke/dog-cc`：HTTP 200。
 - `curl --noproxy '*' -I https://dogcc.crystallinepetal.cn/`：DNS 未解析。
 - Headless Chromium 打开 `http://127.0.0.1:4321/` 生成首屏截图 `/private/tmp/dog-cc-home.png`：页面渲染正常, 天蓝主题、logo、良民证区域无明显破版。

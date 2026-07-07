@@ -20,6 +20,7 @@ ASTRO_TELEMETRY_DISABLED=1 npm run dev -- --host 127.0.0.1 --port 4321
 nvm use
 ASTRO_TELEMETRY_DISABLED=1 npm run check
 ASTRO_TELEMETRY_DISABLED=1 npm run build
+ASTRO_TELEMETRY_DISABLED=1 npm run verify
 ```
 
 ## API
@@ -49,6 +50,7 @@ curl 'https://dogcc.crystallinepetal.cn/api/check?format=json&lang=zh'
 - 微信二维码预留位在首页“微信二维码”区。后续把二维码图片放到 `public/assets/wechat-qr.png`, 再替换 `src/pages/index.astro` 里的占位块。
 - 分享图使用 `public/og-image.svg`。
 - 详细上线检查见 `docs/deploy-checklist.md`。
+- GitHub Actions 会在 `main` push 和 PR 上运行 `npm run verify`。
 
 ## 隐私
 

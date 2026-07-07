@@ -16,7 +16,9 @@
     "dev": "astro dev",
     "build": "astro check && astro build",
     "check": "astro check",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "smoke:api": "node scripts/smoke-api.mjs",
+    "verify": "astro check && tsc --noEmit && npm run smoke:api && astro build"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.9",
