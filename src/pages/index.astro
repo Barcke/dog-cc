@@ -53,9 +53,18 @@ const signalJson = JSON.stringify(signalDefinitions);
       <nav class="nav">
         <a href="#principle">检测原理</a>
         <a href="#curl">curl</a>
-        <a href="#links">外链</a>
-        <a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a>
       </nav>
+      <div class="share-cluster" aria-label="项目分享入口">
+        <a href={siteUrl} target="_blank" rel="noreferrer">线上</a>
+        <a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a>
+        <button class="wechat-trigger" type="button" aria-label="微信二维码预留位">
+          微信
+          <span class="wechat-popover" aria-hidden="true">
+            <span class="qr-mini"><span></span><b>QR</b></span>
+            <small>二维码预留位<br />public/assets/wechat-qr.png</small>
+          </span>
+        </button>
+      </div>
     </header>
 
     <main>
@@ -157,33 +166,6 @@ const signalJson = JSON.stringify(signalDefinitions);
               <pre><code>{`curl '${siteUrl}/api/check?format=json&lang=zh'`}</code></pre>
             </div>
           </div>
-        </article>
-      </section>
-
-      <section class="link-panel" id="links" aria-labelledby="links-title">
-        <article class="link-card">
-          <p class="eyebrow">links</p>
-          <h2 id="links-title">项目外链</h2>
-          <div class="link-list">
-            <a href={siteUrl} target="_blank" rel="noreferrer">
-              <span>线上地址</span>
-              <strong>{siteUrl}</strong>
-            </a>
-            <a href={githubUrl} target="_blank" rel="noreferrer">
-              <span>GitHub 仓库</span>
-              <strong>github.com/Barcke/dog-cc</strong>
-            </a>
-          </div>
-        </article>
-
-        <article class="wechat-card">
-          <p class="eyebrow">wechat</p>
-          <h2>微信二维码</h2>
-          <div class="qr-placeholder" aria-label="微信二维码预留位">
-            <span></span>
-            <b>QR</b>
-          </div>
-          <p>这里预留微信二维码位置。后续把二维码图片放到 <code>public/assets/wechat-qr.png</code>, 再替换这个占位块即可。</p>
         </article>
       </section>
 
