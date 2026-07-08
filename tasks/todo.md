@@ -42,6 +42,7 @@
 - [x] 验证 GitHub 外链可访问
 - [x] 增加 API smoke 验证脚本
 - [x] 增加 GitHub Actions CI
+- [x] 增加检测结果命中线索摘要
 - [ ] 完成 `dogcc.crystallinepetal.cn` 线上 DNS/Vercel 绑定验证
 
 ## Review
@@ -117,6 +118,7 @@
 - 新增 `.github/workflows/ci.yml`, 在 main push 与 PR 上运行 `npm run verify`。
 - GitHub Actions CI run `28875393665` 已完成, conclusion 为 `success`。
 - 当前 `Documents` 工作区运行 Astro 命令会误报 Node v22.22.2 不支持, 干净临时目录验证正常; 推测仍是本目录文件提供器/运行器环境问题。
+- 检测器内新增“线索摘要”区, 检测后展示命中数量、命中项、原因、分值、权重和实际取值。
 
 ### 对照参考站仍可后续增强
 
@@ -139,6 +141,7 @@
 - `curl --noproxy '*' -I https://dogcc.crystallinepetal.cn/`：DNS 未解析。
 - Headless Chromium 打开 `http://127.0.0.1:4321/` 生成首屏截图 `/private/tmp/dog-cc-home.png`：页面渲染正常, 天蓝主题、logo、良民证区域无明显破版。
 - 生产预览中 `/assets/good-citizen-card.webp` 与 `/assets/trump-suspicious.webp` 均返回 HTTP 200, Content-Type 为 `image/webp`。
+- 命中摘要通过 `paintResult()` 随检测进度更新, 未检测、命中、未命中三类状态均有用户可读提示。
 - 启动本地服务后请求 `/`、`/assets/trump-scan.png`、`/assets/trump-sleep.png`：均返回 200。
 - Playwright 交互点击验证在当前 REPL/沙箱中超时, 未取得自动点击截图；交互逻辑已通过源码检查、构建和 API handler 验证。
 

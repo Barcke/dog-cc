@@ -99,6 +99,14 @@ const signalJson = JSON.stringify(signalDefinitions);
             <img class="result-art art-suspicious" src="/assets/trump-suspicious.webp" width="900" height="900" decoding="async" alt="可疑状态的特朗普卡通人物" />
             <div class="status-chip" id="statusChip">待盖章</div>
           </div>
+
+          <div class="hit-summary" id="hitSummary" aria-live="polite">
+            <div class="hit-summary-head">
+              <span>线索摘要</span>
+              <strong>等待检测</strong>
+            </div>
+            <p>点击开始检测后, dog-cc 会列出具体命中的线索、命中原因和对应取值。</p>
+          </div>
         </div>
       </section>
 
@@ -203,11 +211,50 @@ const signalJson = JSON.stringify(signalDefinitions);
       const messageText = document.getElementById("messageText");
       const statusChip = document.getElementById("statusChip");
       const dialProgress = document.getElementById("dialProgress");
+      const hitSummary = document.getElementById("hitSummary");
 
       const cnFonts = ["SimSun", "SimHei", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "FangSong", "KaiTi"];
       const vendorFonts = ["HarmonyOS Sans", "MiSans", "OPPO Sans", "Vivo Sans", "HONOR Sans", "Alibaba PuHuiTi", "DingTalk JinBuTi", "Source Han Sans CN"];
       const browserTokens = ["MicroMessenger", "QQBrowser", "MQQBrowser", "UCBrowser", "Quark", "HeyTapBrowser", "HuaweiBrowser", "MiuiBrowser", "VivoBrowser", "SogouMobileBrowser", "360SE", "2345Explorer"];
       const deviceTokens = ["Huawei", "HONOR", "Xiaomi", "Redmi", "OPPO", "Vivo", "Realme", "OnePlus", "Meizu"];
+      const signalHints = {
+        timezone: {
+          hit: "系统时区落在中国大陆、港澳台或相近区域, 这是 Claude Code 能直接读取的强线索。",
+          miss: "系统时区没有落在中国相关区域, 这项暂时不支持中国环境判断。",
+        },
+        language: {
+          hit: "浏览器语言偏好包含 zh-CN、zh-Hans 或中文标签, 说明常用环境偏中文。",
+          miss: "浏览器语言偏好没有明显中文标签。",
+        },
+        fonts: {
+          hit: "Canvas 字宽检测到了常见中文字体, 说明系统里可能安装了中文字体包。",
+          miss: "没有检测到足够明显的常见中文字体。",
+        },
+        vendorFonts: {
+          hit: "检测到 HarmonyOS Sans、MiSans、OPPO Sans 等国产厂商字体线索。",
+          miss: "没有检测到明显国产厂商字体。",
+        },
+        cnBrowser: {
+          hit: "User-Agent 或浏览器品牌里出现国产浏览器、微信或内置 WebView 特征。",
+          miss: "User-Agent 没有明显国产浏览器或 WebView 特征。",
+        },
+        deviceVendor: {
+          hit: "设备或 UA-CH 品牌里出现华为、小米、OPPO、vivo 等国产设备线索。",
+          miss: "设备品牌线索没有明显指向国产厂商。",
+        },
+        intlLocale: {
+          hit: "Intl 默认 locale 偏中文, 通常来自系统区域或浏览器配置。",
+          miss: "Intl locale 没有明显中文区域配置。",
+        },
+        timezoneOffset: {
+          hit: "当前时区偏移为 UTC+8, 是中国环境的弱辅助线索。",
+          miss: "当前时区偏移不是 UTC+8。",
+        },
+        emoji: {
+          hit: "emoji 渲染风格暴露了平台类型, 属于低权重辅助信号。",
+          miss: "emoji 风格只提供很弱的平台线索。",
+        },
+      };
 
       let latestResult = null;
 
@@ -287,6 +334,60 @@ const signalJson = JSON.stringify(signalDefinitions);
         return table[band];
       }
 
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function compactValue(value) {
+        const text = String(value || "无取值").replace(/\s+/g, " ").trim();
+        return text.length > 96 ? `${text.slice(0, 96)}...` : text;
+      }
+
+      function renderHitSummary(result) {
+        const measured = result.signals.filter((signal) => signal.measured);
+        const hits = measured.filter((signal) => signal.hit);
+        const pendingCount = result.signals.length - measured.length;
+        const headline = measured.length ? `命中 ${hits.length} / ${measured.length} 项` : "等待检测";
+        const lead = measured.length
+          ? hits.length
+            ? `这些线索把风险分推高: ${hits.map((signal) => signal.shortName).join("、")}。`
+            : "目前没有单项达到命中阈值, 但仍会显示每项取值供你核对。"
+          : "点击开始检测后, dog-cc 会列出具体命中的线索、命中原因和对应取值。";
+        const ordered = measured
+          .slice()
+          .sort((left, right) => Number(right.hit) - Number(left.hit) || right.contribution - left.contribution || right.weight - left.weight);
+        const rows = ordered
+          .map((signal) => {
+            const hint = signalHints[signal.id]?.[signal.hit ? "hit" : "miss"] || "";
+            return `
+              <article class="hit-item" data-hit="${signal.hit}">
+                <div>
+                  <strong>${escapeHtml(signal.name)}</strong>
+                  <span>${signal.hit ? "命中" : "未命中"} · ${signal.contribution} 分 / 权重 ${signal.weight}</span>
+                </div>
+                <p>${escapeHtml(hint)}</p>
+                <code>${escapeHtml(compactValue(signal.value))}</code>
+              </article>
+            `;
+          })
+          .join("");
+
+        hitSummary.innerHTML = `
+          <div class="hit-summary-head">
+            <span>线索摘要</span>
+            <strong>${escapeHtml(headline)}</strong>
+          </div>
+          <p>${escapeHtml(lead)}${pendingCount ? ` 还有 ${pendingCount} 项正在等待检测。` : ""}</p>
+          ${rows ? `<div class="hit-list">${rows}</div>` : ""}
+          ${measured.length ? `<div class="hit-foot">命中阈值: 单项得分大于等于 0.25。未命中不代表安全, 只说明该项没有明显中国用户特征。</div>` : ""}
+        `;
+      }
+
       async function collectSignals() {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "unknown";
         const languages = navigator.languages?.length ? navigator.languages : [navigator.language || "unknown"];
@@ -355,6 +456,7 @@ const signalJson = JSON.stringify(signalDefinitions);
           const output = card.querySelector("output");
           if (output) output.textContent = signal.measured ? `${signal.contribution} 分 · ${signal.value}` : "未检测";
         });
+        renderHitSummary(result);
       }
 
       async function runDetection() {

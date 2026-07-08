@@ -401,6 +401,105 @@ h2 {
   font-weight: 800;
 }
 
+.hit-summary {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: rgba(245, 252, 255, 0.82);
+}
+
+.hit-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hit-summary-head span {
+  color: var(--red);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.hit-summary-head strong {
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: #b9ecff;
+  font-size: 14px;
+}
+
+.hit-summary p {
+  margin: 0;
+  color: rgba(11, 52, 81, 0.78);
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.hit-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hit-item {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid rgba(11, 52, 81, 0.42);
+  border-radius: 8px;
+  background: rgba(105, 200, 240, 0.12);
+}
+
+.hit-item[data-hit="true"] {
+  border-color: var(--red);
+  background: rgba(217, 72, 65, 0.1);
+}
+
+.hit-item div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hit-item strong {
+  font-size: 15px;
+}
+
+.hit-item span {
+  flex: 0 0 auto;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.hit-item code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 7px 8px;
+  border: 1px solid rgba(11, 52, 81, 0.22);
+  border-radius: 6px;
+  background: rgba(245, 252, 255, 0.78);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.hit-foot {
+  padding-top: 2px;
+  color: rgba(11, 52, 81, 0.62);
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .signal-panel,
 .explain-grid,
 .link-panel,
@@ -710,6 +809,10 @@ pre {
   .signal-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .hit-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {
@@ -746,5 +849,11 @@ pre {
   .primary,
   .ghost {
     width: 100%;
+  }
+
+  .hit-summary-head,
+  .hit-item div {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
